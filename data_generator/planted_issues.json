@@ -1,0 +1,204 @@
+{
+  "generator": {
+    "seed": 42,
+    "rows_in_file": 5040,
+    "rows_after_removing_duplicates": 4940,
+    "period": "2026-01-01 to 2026-06-30",
+    "currency": "EGP",
+    "columns": [
+      "order_id",
+      "order_date",
+      "customer_id",
+      "customer_age",
+      "product",
+      "category",
+      "region",
+      "quantity",
+      "unit_price",
+      "discount",
+      "revenue"
+    ]
+  },
+  "planted_problems": {
+    "extreme_unit_price_outliers": {
+      "count": 8,
+      "rows": [
+        {
+          "order_id": "ORD-004283",
+          "product": "Tablet 10-inch",
+          "original_unit_price": 6120.0,
+          "planted_unit_price": 72400.0
+        },
+        {
+          "order_id": "ORD-003084",
+          "product": "Laptop 15-inch",
+          "original_unit_price": 20835.0,
+          "planted_unit_price": 208900.0
+        },
+        {
+          "order_id": "ORD-002545",
+          "product": "Laptop 15-inch",
+          "original_unit_price": 21690.0,
+          "planted_unit_price": 204900.0
+        },
+        {
+          "order_id": "ORD-003013",
+          "product": "Laptop 15-inch",
+          "original_unit_price": 22920.0,
+          "planted_unit_price": 323800.0
+        },
+        {
+          "order_id": "ORD-000619",
+          "product": "Tablet 10-inch",
+          "original_unit_price": 6300.0,
+          "planted_unit_price": 73100.0
+        },
+        {
+          "order_id": "ORD-000585",
+          "product": "Smartphone A15",
+          "original_unit_price": 7945.0,
+          "planted_unit_price": 81700.0
+        },
+        {
+          "order_id": "ORD-004905",
+          "product": "Smart TV 43-inch",
+          "original_unit_price": 11795.0,
+          "planted_unit_price": 156000.0
+        },
+        {
+          "order_id": "ORD-000106",
+          "product": "Smartphone A15",
+          "original_unit_price": 7490.0,
+          "planted_unit_price": 104700.0
+        }
+      ]
+    },
+    "negative_quantities": {
+      "count": 2,
+      "order_ids": [
+        "ORD-000353",
+        "ORD-000295"
+      ]
+    },
+    "missing_customer_age": {
+      "count": 395,
+      "count_verified_in_file": 395,
+      "pct_of_file": 7.84
+    },
+    "missing_discount": {
+      "count": 148,
+      "note": "revenue was calculated with the real discount BEFORE it was blanked, so revenue in these rows is still correct.",
+      "count_verified_in_file": 148,
+      "pct_of_file": 2.94
+    },
+    "inconsistent_region_text": {
+      "rows_lowercase": 296,
+      "rows_uppercase": 148,
+      "all_variants_in_file": {
+        "Cairo": {
+          "Cairo": 1458,
+          "cairo": 104,
+          "CAIRO": 45
+        },
+        "Alexandria": {
+          "Alexandria": 775,
+          "alexandria": 44,
+          "ALEXANDRIA": 30
+        },
+        "Delta": {
+          "Delta": 1101,
+          "delta": 75,
+          "DELTA": 28
+        },
+        "Upper Egypt": {
+          "Upper Egypt": 723,
+          "upper egypt": 42,
+          "UPPER EGYPT": 26
+        },
+        "Canal": {
+          "Canal": 439,
+          "canal": 31,
+          "CANAL": 19
+        }
+      }
+    },
+    "exact_duplicate_rows": {
+      "count": 100,
+      "note": "number of EXTRA copies; drop_duplicates() removes exactly this many rows."
+    }
+  },
+  "planted_story": {
+    "summary": "March revenue is about 18% below February, with fewer orders. The decline is driven mainly by 'Laptop 15-inch' in the 'Delta' region.",
+    "driver_product": "Laptop 15-inch",
+    "driver_region": "Delta",
+    "after_cleaning_expected": {
+      "february_revenue_egp": 4950661.0,
+      "march_revenue_egp": 4060489.0,
+      "revenue_change_egp": -890172.0,
+      "revenue_change_pct": -17.98,
+      "february_orders": 820,
+      "march_orders": 730,
+      "orders_change_pct": -10.98,
+      "hot_cell_orders_feb": 41,
+      "hot_cell_orders_mar": 10,
+      "hot_cell_revenue_change_egp": -733101.75,
+      "hot_cell_share_of_total_decline_pct": 82.4,
+      "biggest_decliners_product_region": [
+        {
+          "product": "Laptop 15-inch",
+          "region": "Delta",
+          "revenue_change_egp": -733101.75
+        },
+        {
+          "product": "Laptop 15-inch",
+          "region": "Canal",
+          "revenue_change_egp": -164466.25
+        },
+        {
+          "product": "Smart TV 43-inch",
+          "region": "Delta",
+          "revenue_change_egp": -93659.5
+        },
+        {
+          "product": "Smartphone A15",
+          "region": "Upper Egypt",
+          "revenue_change_egp": -61975.75
+        },
+        {
+          "product": "Microwave Oven",
+          "region": "Alexandria",
+          "revenue_change_egp": -60646.5
+        }
+      ],
+      "revenue_change_by_product_egp": {
+        "Laptop 15-inch": -659397.5,
+        "Microwave Oven": -200224.0,
+        "Tablet 10-inch": -127841.75,
+        "Smart TV 43-inch": -56524.0,
+        "Electric Kettle": -28246.25,
+        "Perfume 100ml": -27592.5,
+        "Skincare Set": -27003.5,
+        "Wireless Earbuds": -12369.25,
+        "Washing Machine": -2691.5,
+        "Cotton T-Shirt": 3295.0,
+        "Denim Jeans": 15531.75,
+        "Sneakers": 32757.25,
+        "Smartphone A15": 97029.5,
+        "Air Fryer": 103104.75
+      },
+      "revenue_change_by_region_egp": {
+        "Delta": -755895.75,
+        "Canal": -121908.0,
+        "Alexandria": -74925.75,
+        "Cairo": 3022.25,
+        "Upper Egypt": 59535.25
+      }
+    },
+    "raw_csv_as_is": {
+      "february_revenue_egp": 4950661.0,
+      "march_revenue_egp": 4060489.0,
+      "revenue_change_pct": -17.98,
+      "note": "identical to the cleaned numbers on purpose: duplicates, price outliers and negative quantities were all kept out of Feb and Mar."
+    }
+  }
+}
