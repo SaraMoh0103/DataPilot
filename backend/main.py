@@ -5,9 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import Base, engine
 import models  # noqa: F401  (registers the tables)
+from ingestion.upload import router as upload_router
+from profiling.routes import router as profile_router
 
-# Show DataPilot's own log lines (which LLM answered, fallback warnings) in the terminal,
-# without turning on noisy INFO logs from other libraries.
+# Show DataPilot's own log lines (which LLM answered, fallback warnings) in the terminal.
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logging.getLogger("datapilot").setLevel(logging.INFO)
 
@@ -21,6 +22,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(upload_router)
+app.include_router(profile_router)
 
 
 @app.get("/health")

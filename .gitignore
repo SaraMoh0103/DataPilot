@@ -1,7 +1,18 @@
-
-venv/
-node_modules/
-data/
-.env
-*.db
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
