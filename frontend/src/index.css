@@ -1,111 +1,569 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --text: #111827;
+  --muted: #6b7280;
+  --primary: #1f6feb;
+  --sider: #f1f5f9;
+  --sider-border: #e5e7eb;
+  --sider-text: #0f172a;
+  --sider-muted: #64748b;
+  --sider-hover: #f8fafc;
+  --sider-active-bg: #eff6ff;
+  --sider-active: #1f6feb;
+  /* sampled from the logo: navy #0c1a57, royal blue #1c5bcf, violet #4d3bdd */
+  --logo-blue: #1c5bcf;
+  --logo-violet: #4d3bdd;
+  --logo-violet-ring: rgba(77, 59, 221, 0.35);
+  --radius: 12px;
+  --gap: 24px;
+  --card-pad: 20px 24px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+* {
+  box-sizing: border-box;
+}
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
+/* ---------- Page frame ---------- */
+.app-layout {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.app-main {
+  min-width: 0; /* lets wide tables scroll instead of stretching the page */
+  background: var(--bg);
+}
+
+.main-inner {
+  width: 100%;
+  max-width: 1240px;
   margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  padding: 32px 32px 56px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: var(--gap);
+}
+
+.page-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.page-header p {
+  margin: 6px 0 0;
+  max-width: 660px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.page-header-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: var(--shadow);
+}
+
+.page-header-chip strong {
+  color: var(--text);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Shared spacing and cards ---------- */
+.section {
+  margin-top: var(--gap);
+}
+
+.ant-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* One card padding and one heading scale (24 page / 16 card / 13 label) everywhere. */
+.ant-card .ant-card-body {
+  padding: var(--card-pad);
+}
+
+.ant-card .ant-card-head {
+  min-height: 52px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ant-card .ant-card-head-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Rows whose cards must all be the same height. */
+.equal-row > .ant-col {
+  display: flex;
+}
+
+.equal-row > .ant-col > .ant-card {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- KPI card: always label, big number, small note ---------- */
+.kpi-card .ant-card-body {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  gap: 6px;
+  height: 100%;
+  min-height: 132px;
+  padding: var(--card-pad);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
+.kpi-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 500;
-  color: var(--text-h);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+.kpi-value {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+
+.kpi-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12px;
 }
-p {
+
+.kpi-sub .ant-tag {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* ---------- Quality page ---------- */
+.score-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 300px;
+  text-align: center;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
+.score-number {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+/* One muted line under the rating Tag: why the rating is what it is. */
+.score-reason {
+  margin-top: -4px;
+  max-width: 240px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.score-row + .score-row {
+  margin-top: 20px;
+}
+
+.score-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.score-row-title {
+  font-weight: 600;
+}
+
+.score-row-value {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.score-row-hint {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- Buttons row at the bottom of a step ---------- */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: var(--gap);
+}
+
+.actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Utilities ---------- */
+.muted {
+  color: #9ca3af;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 0;
+  text-align: center;
+}
+
+.coming-icon {
+  font-size: 40px;
+  color: var(--primary);
+}
+
+.footer-note {
+  margin-top: 16px;
+  color: #9ca3af;
+  font-size: 12px;
+  text-align: center;
+}
+
+.upload-zone .ant-upload-drag {
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+/* ---------- Sidebar (light) ---------- */
+.app-sider {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  background: var(--sider);
+  border-right: 1px solid var(--sider-border);
+}
+
+.app-sider .ant-layout-sider-children {
+  height: 100%;
+}
+
+.sider-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sider-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: none;
+  padding: 20px 20px 16px;
+  color: var(--sider-text);
+}
+
+/* Collapsed: only the mark, centred in the 76px rail. */
+.sider-brand.collapsed {
+  align-items: center;
+  padding: 20px 0 16px;
+}
+
+.brand-logo {
+  display: block;
+  flex: none;
+}
+
+.brand-logo-lockup {
+  width: 186px;
+  height: auto;
+}
+
+.brand-logo-mark {
+  display: none;
+  width: 36px;
+  height: 36px;
+}
+
+.sider-brand.collapsed .brand-logo-lockup {
+  display: none;
+}
+
+.sider-brand.collapsed .brand-logo-mark {
+  display: block;
+}
+
+.brand-tagline {
+  color: var(--sider-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.app-sider .ant-menu {
+  background: transparent;
+  border-inline-end: 0;
+  padding: 4px 12px;
+}
+
+.app-sider .ant-menu-item {
+  height: 42px;
+  line-height: 42px;
+  border-radius: 8px;
+}
+
+/* antd marks the selected item with a right border; on a light sidebar we use a left accent bar. */
+.app-sider .ant-menu .ant-menu-item::after {
+  display: none;
+}
+
+.app-sider .ant-menu .ant-menu-item-selected {
+  background: var(--sider-active-bg);
+  color: var(--sider-active);
+  font-weight: 600;
+}
+
+/* Left accent bar picks up the logo's blue -> violet. */
+.app-sider .ant-menu .ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--logo-blue), var(--logo-violet));
+}
+
+.sider-gap {
+  flex: none;
+  height: 12px;
+  margin: 12px 20px 0;
+  border-top: 1px solid var(--sider-border);
+}
+
+.sider-section-title {
+  flex: none;
+  min-height: 34px;
+  padding: 10px 20px 6px;
+  color: var(--sider-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sider-new {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 10px;
+}
+
+.sider-datasets {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.sider-datasets::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sider-datasets::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+  border-radius: 3px;
+}
+
+.sider-empty {
+  padding: 8px 8px;
+  color: var(--sider-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dataset-skeleton {
   padding: 4px 8px;
-  background: var(--code-bg);
+}
+
+.dataset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dataset-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sider-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dataset-item:hover:not(:disabled) {
+  background: var(--sider-hover);
+}
+
+.dataset-item.active {
+  background: var(--sider-active-bg);
+}
+
+.dataset-item.active .dataset-name {
+  color: var(--sider-active);
+}
+
+.dataset-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Keyboard focus uses the logo violet, so it reads as the same brand as the accent bar. */
+.dataset-item:focus-visible,
+.sider-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--logo-violet-ring);
+}
+
+.dataset-item.collapsed {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.dataset-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #ffffff;
+  font-size: 16px;
+}
+
+.dataset-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dataset-name {
+  overflow: hidden;
+  color: var(--sider-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataset-meta {
+  overflow: hidden;
+  color: var(--sider-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataset-score {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sider-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: 100%;
+  padding: 14px 24px;
+  border: 0;
+  border-top: 1px solid var(--sider-border);
+  background: transparent;
+  color: var(--sider-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sider-toggle:hover {
+  color: var(--sider-text);
+}
+
+.sider-toggle.collapsed {
+  justify-content: center;
+  padding: 14px 0;
+}
+
+@media (max-width: 768px) {
+  .main-inner {
+    padding: 20px 16px 40px;
+  }
+
+  .page-header {
+    flex-direction: column;
+  }
 }

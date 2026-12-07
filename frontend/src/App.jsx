@@ -1,122 +1,183 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react'
+import { Layout, message } from 'antd'
+import { errorMessage, getDataset, getProfile, listDatasets } from './api'
+import PageHeader from './components/PageHeader.jsx'
+import Sidebar from './components/Sidebar.jsx'
+import { COMING_SOON, STEPS } from './stepsConfig.jsx'
+import ComingSoon from './steps/ComingSoon.jsx'
+import QualityStep from './steps/QualityStep.jsx'
+import UploadStep from './steps/UploadStep.jsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+const { Sider, Content } = Layout
+const COLLAPSE_KEY = 'datapilot.sidebar.collapsed'
+
+export default function App() {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [step, setStep] = useState(0)
+  const [dataset, setDataset] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [quality, setQuality] = useState(null)
+  const [cleaned, setCleaned] = useState(false) // becomes true in the cleaning block (B7)
+  const [datasets, setDatasets] = useState([])
+  const [datasetsLoading, setDatasetsLoading] = useState(true)
+  const [loadingId, setLoadingId] = useState(null)
+
+  const refreshDatasets = useCallback(async () => {
+    try {
+      const data = await listDatasets()
+      setDatasets(data.datasets)
+    } catch {
+      // The history list is a convenience; the rest of the page works without it.
+    } finally {
+      setDatasetsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshDatasets()
+  }, [refreshDatasets])
+
+  const toggleCollapsed = () => {
+    const next = !collapsed
+    setCollapsed(next)
+    try {
+      localStorage.setItem(COLLAPSE_KEY, String(next))
+    } catch {
+      // storage can be blocked; the choice then simply is not remembered
+    }
+  }
+
+  const handleUploaded = (uploaded) => {
+    // A new file means everything computed for the old one is no longer valid.
+    setDataset(uploaded)
+    setProfile(null)
+    setQuality(null)
+    setCleaned(false)
+    refreshDatasets()
+  }
+
+  const handleReport = useCallback(
+    (report) => {
+      setQuality(report)
+      refreshDatasets() // so the score badge in the sidebar updates
+    },
+    [refreshDatasets],
+  )
+
+  const handleSelectDataset = async (id) => {
+    if (id === dataset?.id) {
+      setStep(0)
+      return
+    }
+    setLoadingId(id)
+    try {
+      const [detail, profileData] = await Promise.all([getDataset(id), getProfile(id)])
+      setDataset({
+        id: detail.dataset_id,
+        name: detail.name,
+        n_rows: detail.n_rows,
+        n_cols: detail.n_cols,
+        columns: detail.columns,
+        preview: detail.preview,
+      })
+      setProfile(profileData.profile)
+      setQuality(null)
+      setCleaned(detail.status === 'cleaned')
+      setStep(0)
+    } catch (error) {
+      message.error(errorMessage(error))
+      refreshDatasets()
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  const handleNewDataset = () => {
+    setStep(0)
+    setDataset(null)
+    setProfile(null)
+    setQuality(null)
+    setCleaned(false)
+  }
+
+  const activeSummary = datasets.find((item) => item.dataset_id === dataset?.id)
+  const hasDataset = Boolean(dataset)
+  const qualityKnown = hasDataset && (Boolean(quality) || (activeSummary?.quality_score ?? null) !== null)
+
+  const unlocked = [true, hasDataset && Boolean(profile), qualityKnown, hasDataset && cleaned, hasDataset && cleaned, hasDataset && cleaned]
+  const completed = [hasDataset && Boolean(profile), qualityKnown, hasDataset && cleaned, false, false, false]
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Layout className="app-layout">
+      <Sider
+        className="app-sider"
+        theme="light"
+        collapsible
+        trigger={null}
+        collapsed={collapsed}
+        width={288}
+        collapsedWidth={76}
+        breakpoint="lg"
+        onBreakpoint={(broken) => {
+          if (broken) setCollapsed(true)
+        }}
+      >
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={toggleCollapsed}
+          step={step}
+          unlocked={unlocked}
+          completed={completed}
+          onStepChange={(next) => {
+            if (unlocked[next]) setStep(next)
+          }}
+          datasets={datasets}
+          datasetsLoading={datasetsLoading}
+          activeId={dataset?.id}
+          loadingId={loadingId}
+          onSelectDataset={handleSelectDataset}
+          onNewDataset={handleNewDataset}
+        />
+      </Sider>
 
-      <div className="ticks"></div>
+      <Layout className="app-main">
+        <Content>
+          <div className="main-inner">
+            <PageHeader title={STEPS[step].title} subtitle={STEPS[step].subtitle} dataset={dataset} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+            {step === 0 && (
+              <UploadStep
+                dataset={dataset}
+                profile={profile}
+                onUploaded={handleUploaded}
+                onProfile={setProfile}
+                onNext={() => setStep(1)}
+              />
+            )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+            {step === 1 && dataset && (
+              <QualityStep
+                key={dataset.id}
+                dataset={dataset}
+                report={quality}
+                onReport={handleReport}
+                onBack={() => setStep(0)}
+                onNext={() => setStep(2)}
+              />
+            )}
+
+            {step >= 2 && COMING_SOON[step] && (
+              <ComingSoon icon={STEPS[step].icon} description={COMING_SOON[step]} onBack={() => setStep(step - 1)} />
+            )}
+          </div>
+        </Content>
+      </Layout>
+    </Layout>
   )
 }
-
-export default App

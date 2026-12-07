@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import Base, engine
 import models  # noqa: F401  (registers the tables)
+from ingestion.datasets import router as datasets_router
+from cleaning.routes import router as cleaning_router
 from ingestion.upload import router as upload_router
 from profiling.routes import router as profile_router
 
@@ -24,7 +26,9 @@ app.add_middleware(
 )
 
 app.include_router(upload_router)
+app.include_router(datasets_router)
 app.include_router(profile_router)
+app.include_router(cleaning_router)
 
 
 @app.get("/health")
