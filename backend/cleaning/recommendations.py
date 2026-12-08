@@ -11,6 +11,8 @@ import re
 import numpy as np
 import pandas as pd
 
+from cleaning.labels import ACTION_LABELS
+
 logger = logging.getLogger("datapilot.cleaning")
 
 DROP_COLUMN_THRESHOLD = 60.0   # a column empty in more than 60% of rows is suggested for removal
@@ -21,22 +23,6 @@ DISCRETE_MAX_LEVELS = 12       # a number column with this few distinct values b
 SHARED_ROWS_MIN_OVERLAP = 0.8  # two columns "share" invalid rows when 80% of one's bad rows are also the other's
 REASON_MIN_LEN, REASON_MAX_LEN = 20, 500
 
-ACTION_LABELS = {
-    "impute_median": "Fill with the median",
-    "impute_mean": "Fill with the average",
-    "impute_mode": "Fill with the most common value",
-    "fill_unknown": 'Fill with "Unknown"',
-    "drop_column": "Remove the column",
-    "drop_duplicates": "Remove duplicate rows",
-    "standardize_text": "Standardize the spelling",
-    "convert_type": "Convert to the right type",
-    "replace_placeholders": "Treat placeholders as empty",
-    "cap_iqr": "Limit to the normal range",
-    "remove": "Remove these rows",
-    "set_null": "Make these values empty",
-    "flag": "Mark for review",
-    "keep": "Leave as is",
-}
 
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 

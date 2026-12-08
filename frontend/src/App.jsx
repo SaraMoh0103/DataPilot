@@ -4,6 +4,7 @@ import { errorMessage, getDataset, getProfile, listDatasets } from './api'
 import PageHeader from './components/PageHeader.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import { COMING_SOON, STEPS } from './stepsConfig.jsx'
+import CleanStep from './steps/CleanStep.jsx'
 import ComingSoon from './steps/ComingSoon.jsx'
 import QualityStep from './steps/QualityStep.jsx'
 import UploadStep from './steps/UploadStep.jsx'
@@ -24,6 +25,7 @@ export default function App() {
   const [profile, setProfile] = useState(null)
   const [quality, setQuality] = useState(null)
   const [cleaned, setCleaned] = useState(false) // becomes true in the cleaning block (B7)
+  const [cleanResult, setCleanResult] = useState(null)
   const [datasets, setDatasets] = useState([])
   const [datasetsLoading, setDatasetsLoading] = useState(true)
   const [loadingId, setLoadingId] = useState(null)
@@ -59,6 +61,7 @@ export default function App() {
     setProfile(null)
     setQuality(null)
     setCleaned(false)
+    setCleanResult(null)
     refreshDatasets()
   }
 
@@ -66,6 +69,15 @@ export default function App() {
     (report) => {
       setQuality(report)
       refreshDatasets() // so the score badge in the sidebar updates
+    },
+    [refreshDatasets],
+  )
+
+  const handleCleaned = useCallback(
+    (data) => {
+      setCleanResult(data)
+      setCleaned(true) // unlocks the steps that need cleaned data
+      refreshDatasets()
     },
     [refreshDatasets],
   )
@@ -89,6 +101,7 @@ export default function App() {
       setProfile(profileData.profile)
       setQuality(null)
       setCleaned(detail.status === 'cleaned')
+      setCleanResult(null)
       setStep(0)
     } catch (error) {
       message.error(errorMessage(error))
@@ -104,6 +117,7 @@ export default function App() {
     setProfile(null)
     setQuality(null)
     setCleaned(false)
+    setCleanResult(null)
   }
 
   const activeSummary = datasets.find((item) => item.dataset_id === dataset?.id)
@@ -172,7 +186,18 @@ export default function App() {
               />
             )}
 
-            {step >= 2 && COMING_SOON[step] && (
+             {step === 2 && dataset && (
+              <CleanStep
+                key={dataset.id}
+                dataset={dataset}
+                result={cleanResult}
+                onCleaned={handleCleaned}
+                onBack={() => setStep(1)}
+                onNext={() => setStep(3)}
+              />
+            )}
+
+            {step >= 3 && COMING_SOON[step] && (
               <ComingSoon icon={STEPS[step].icon} description={COMING_SOON[step]} onBack={() => setStep(step - 1)} />
             )}
           </div>

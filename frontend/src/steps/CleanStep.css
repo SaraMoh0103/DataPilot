@@ -1,0 +1,266 @@
+/* ---------- Layout ---------- */
+.clean-tabs .ant-tabs-nav {
+  margin-bottom: var(--gap);
+}
+
+.clean-layout {
+  align-items: flex-start;
+}
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---------- Suggestion card: same structure every time ---------- */
+.rec-card {
+  border-left: 4px solid var(--border);
+  transition: border-color 0.15s ease;
+}
+
+.rec-card.status-approved {
+  border-left-color: #52c41a;
+}
+
+.rec-card.status-rejected {
+  border-left-color: #f5222d;
+}
+
+.rec-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rec-tags .ant-tag {
+  margin: 0 6px 0 0;
+}
+
+.rec-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rec-label {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rec-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rec-why {
+  margin: 0;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rec-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.rec-fact {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+}
+
+.rec-fact dt {
+  color: var(--muted);
+}
+
+.rec-fact dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.rec-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rec-actions .ant-btn {
+  min-width: 118px;
+}
+
+/* ---------- Decision panel (stays in view while you scroll) ---------- */
+.decision-panel {
+  position: sticky;
+  top: 24px;
+}
+
+.decision-caption {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.decision-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.dot-approved {
+  background: #52c41a;
+}
+
+.dot-rejected {
+  background: #f5222d;
+}
+
+.dot-pending {
+  background: #bfbfbf;
+}
+
+.decision-note {
+  margin: 14px 0 16px;
+  color: #374151;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.decision-hint {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.skipped-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Message boxes ---------- */
+.notice {
+  display: flex;
+  gap: 12px;
+  margin-bottom: var(--gap);
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice-icon {
+  flex: none;
+  padding-top: 2px;
+}
+
+.notice-body {
+  min-width: 0;
+}
+
+.notice-body ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.notice-warning {
+  background: #fffbe6;
+  border-color: #ffe58f;
+}
+
+.notice-warning .notice-icon {
+  color: #d48806;
+}
+
+.notice-info {
+  background: #f0f7ff;
+  border-color: #bcd7ff;
+}
+
+.notice-info .notice-icon {
+  color: #1f6feb;
+}
+
+.notice-success {
+  background: #f6ffed;
+  border-color: #b7eb8f;
+}
+
+.notice-success .notice-icon {
+  color: #52c41a;
+}
+
+/* ---------- Result tab ---------- */
+.remaining-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.remaining-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.download-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.download-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 991px) {
+  .decision-panel {
+    position: static;
+  }
+
+  .rec-fact {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

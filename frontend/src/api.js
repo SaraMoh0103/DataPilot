@@ -2,7 +2,7 @@ import axios from 'axios'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-  timeout: 120000, // the first quality report can take a few seconds
+  timeout: 120000, // quality reports and the first suggestions can take a few seconds
 })
 
 // Turn any error into a message a person can read.
@@ -43,4 +43,61 @@ export async function getQuality(datasetId, refreshHints = false) {
     params: refreshHints ? { refresh_hints: true } : {},
   })
   return data
+}
+
+// ---------- Cleaning ----------
+export async function getRecommendations(datasetId) {
+  const { data } = await api.get(`/datasets/${datasetId}/recommendations`)
+  return data
+}
+
+export async function updateRecommendation(recommendationId, changes) {
+  const { data } = await api.patch(`/recommendations/${recommendationId}`, changes)
+  return data
+}
+
+export async function runCleaning(datasetId) {
+  const { data } = await api.post(`/datasets/${datasetId}/clean`)
+  return data
+}
+
+export async function getCleaningHistory(datasetId) {
+  const { data } = await api.get(`/datasets/${datasetId}/cleaning-history`)
+  return data
+}
+
+// Downloads the cleaned file. fallbackName is used when the server does not expose its file name.
+export async function downloadCleaned(datasetId, format, fallbackName) {
+  let response
+  try {
+    response = await api.get(`/datasets/${datasetId}/download`, {
+      params: { format },
+      responseType: 'blob',
+    })
+  } catch (error) {
+    // With responseType "blob", error bodies arrive as a Blob too: read the JSON message out of it.
+    const body = error?.response?.data
+    if (body instanceof Blob) {
+      try {
+        const parsed = JSON.parse(await body.text())
+        if (parsed?.detail) error.response.data = parsed
+      } catch {
+        // keep the original error
+      }
+    }
+    throw error
+  }
+
+  const disposition = response.headers?.['content-disposition'] ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  const filename = match ? decodeURIComponent(match[1]) : fallbackName
+
+  const url = URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
