@@ -16,8 +16,11 @@ export default function Sidebar({
   datasetsLoading,
   activeId,
   loadingId,
+  deletingId,
   onSelectDataset,
+  onDeleteDataset,
   onNewDataset,
+  newDatasetDisabled,
 }) {
   const items = STEPS.map((item, index) => ({
     key: String(index),
@@ -49,10 +52,10 @@ export default function Sidebar({
       <div className="sider-new">
         {collapsed ? (
           <Tooltip title="New dataset" placement="right">
-            <Button type="primary" shape="circle" icon={<PlusOutlined />} onClick={onNewDataset} />
+            <Button type="primary" shape="circle" icon={<PlusOutlined />} onClick={onNewDataset} disabled={newDatasetDisabled} />
           </Tooltip>
         ) : (
-          <Button type="primary" icon={<PlusOutlined />} block onClick={onNewDataset}>
+          <Button type="primary" icon={<PlusOutlined />} block onClick={onNewDataset} disabled={newDatasetDisabled}>
             New dataset
           </Button>
         )}
@@ -64,8 +67,10 @@ export default function Sidebar({
           loading={datasetsLoading}
           activeId={activeId}
           loadingId={loadingId}
+          deletingId={deletingId}
           collapsed={collapsed}
           onSelect={onSelectDataset}
+          onDelete={onDeleteDataset}
         />
       </div>
 

@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { Button, Card, Col, Row, Spin, Table, Tag, Typography, Upload, message } from 'antd'
-import { CloudUploadOutlined } from '@ant-design/icons'
-import { errorMessage, getProfile, uploadDataset } from '../api'
+import { CloseCircleFilled, CloudUploadOutlined } from '@ant-design/icons'
 import ColumnDetail from '../components/ColumnDetail'
 import KpiCard from '../components/KpiCard'
 import { KIND_COLORS } from '../constants'
@@ -41,8 +39,7 @@ function summarize(column) {
   }
 }
 
-export default function UploadStep({ dataset, profile, onUploaded, onProfile, onNext }) {
-  const [uploading, setUploading] = useState(false)
+export default function UploadStep({ dataset, profile, uploading, onFileSelected, onRemoveDataset, onNext }) {
 
   const beforeUpload = (file) => {
     if (!/\.(csv|xlsx)$/i.test(file.name)) {
@@ -56,28 +53,8 @@ export default function UploadStep({ dataset, profile, onUploaded, onProfile, on
     return true
   }
 
-  const handleUpload = async ({ file, onSuccess, onError }) => {
-    setUploading(true)
-    try {
-      const uploaded = await uploadDataset(file)
-      onUploaded({
-        id: uploaded.dataset_id,
-        name: uploaded.name,
-        n_rows: uploaded.n_rows,
-        n_cols: uploaded.n_cols,
-        columns: uploaded.columns,
-        preview: uploaded.preview,
-      })
-      const profileData = await getProfile(uploaded.dataset_id)
-      onProfile(profileData.profile)
-      message.success(`${uploaded.name} uploaded.`)
-      onSuccess?.('ok')
-    } catch (error) {
-      message.error(errorMessage(error))
-      onError?.(error)
-    } finally {
-      setUploading(false)
-    }
+  const handleUpload = ({ file, onSuccess, onError }) => {
+    onFileSelected(file).then(() => onSuccess?.('ok')).catch((error) => onError?.(error))
   }
 
   const previewColumns = (dataset?.columns ?? []).map((column) => ({
@@ -149,13 +126,33 @@ export default function UploadStep({ dataset, profile, onUploaded, onProfile, on
             beforeUpload={beforeUpload}
             customRequest={handleUpload}
           >
-            <p className="ant-upload-drag-icon">
-              <CloudUploadOutlined />
-            </p>
-            <p className="ant-upload-text">Click or drag a CSV or Excel (.xlsx) file here</p>
-            <p className="ant-upload-hint">
-              Up to {MAX_FILE_MB} MB. Your original file is stored untouched; DataPilot only works on a copy.
-            </p>
+            {dataset ? (
+              <div className="upload-file-display">
+                <CloudUploadOutlined className="upload-file-icon" />
+                <span className="upload-file-name" title={dataset.name}>{dataset.name}</span>
+                <button
+                  type="button"
+                  className="upload-file-remove"
+                  aria-label="Remove selected dataset"
+                  title="Remove dataset"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    onRemoveDataset()
+                  }}
+                >
+                  <CloseCircleFilled />
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="ant-upload-drag-icon"><CloudUploadOutlined /></p>
+                <p className="ant-upload-text">Click or drag a CSV or Excel (.xlsx) file here</p>
+                <p className="ant-upload-hint">
+                  Up to {MAX_FILE_MB} MB. Your original file is stored untouched; DataPilot only works on a copy.
+                </p>
+              </>
+            )}
           </Dragger>
         </Spin>
       </div>

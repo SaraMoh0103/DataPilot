@@ -33,6 +33,10 @@ export async function getDataset(datasetId) {
   return data
 }
 
+export async function deleteDataset(datasetId) {
+  await api.delete(`/datasets/${datasetId}`)
+}
+
 export async function getProfile(datasetId) {
   const { data } = await api.get(`/datasets/${datasetId}/profile`)
   return data

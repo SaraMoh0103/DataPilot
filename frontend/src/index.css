@@ -285,6 +285,60 @@ body {
   border-radius: var(--radius);
 }
 
+.upload-file-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px;
+}
+
+.upload-file-icon {
+  flex: none;
+  color: var(--primary);
+  font-size: 24px;
+}
+
+.upload-file-name {
+  max-width: min(70%, 520px);
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #dc2626;
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.upload-zone .ant-upload-drag:hover .upload-file-remove,
+.upload-file-remove:focus-visible {
+  opacity: 1;
+}
+
+.upload-file-remove:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.native-dataset-picker {
+  display: none;
+}
+
 /* ---------- Sidebar (light) ---------- */
 .app-sider {
   position: sticky;
@@ -442,6 +496,46 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.dataset-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dataset-entry > .dataset-item {
+  min-width: 0;
+}
+
+.dataset-entry:not(.collapsed) > .dataset-item {
+  padding-right: 38px;
+}
+
+.dataset-delete {
+  flex: none;
+  color: #dc2626;
+}
+
+.dataset-entry:not(.collapsed) > .dataset-delete {
+  position: absolute;
+  right: 5px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.dataset-entry:not(.collapsed):hover > .dataset-delete,
+.dataset-entry:not(.collapsed):focus-within > .dataset-delete {
+  opacity: 1;
+}
+
+.dataset-entry.collapsed {
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dataset-entry.collapsed .dataset-item {
+  width: 100%;
 }
 
 .dataset-item {

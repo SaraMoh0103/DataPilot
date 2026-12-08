@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Layout, message } from 'antd'
-import { errorMessage, getDataset, getProfile, listDatasets } from './api'
+import { deleteDataset, errorMessage, getDataset, getProfile, listDatasets, uploadDataset } from './api'
 import PageHeader from './components/PageHeader.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import { COMING_SOON, STEPS } from './stepsConfig.jsx'
@@ -29,6 +29,9 @@ export default function App() {
   const [datasets, setDatasets] = useState([])
   const [datasetsLoading, setDatasetsLoading] = useState(true)
   const [loadingId, setLoadingId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const fileInputRef = useRef(null)
 
   const refreshDatasets = useCallback(async () => {
     try {
@@ -55,14 +58,42 @@ export default function App() {
     }
   }
 
-  const handleUploaded = (uploaded) => {
-    // A new file means everything computed for the old one is no longer valid.
-    setDataset(uploaded)
-    setProfile(null)
-    setQuality(null)
-    setCleaned(false)
-    setCleanResult(null)
-    refreshDatasets()
+  const handleFileSelected = async (file) => {
+    if (!/\.(csv|xlsx)$/i.test(file.name)) {
+      message.error('Please choose a .csv or .xlsx file.')
+      return
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      message.error('The file is larger than 20 MB.')
+      return
+    }
+
+    setUploading(true)
+    setStep(0)
+    try {
+      const uploaded = await uploadDataset(file)
+      setDataset({
+        id: uploaded.dataset_id,
+        name: uploaded.name,
+        n_rows: uploaded.n_rows,
+        n_cols: uploaded.n_cols,
+        columns: uploaded.columns,
+        preview: uploaded.preview,
+      })
+      setProfile(null)
+      setQuality(null)
+      setCleaned(false)
+      setCleanResult(null)
+      refreshDatasets()
+      const profileData = await getProfile(uploaded.dataset_id)
+      setProfile(profileData.profile)
+      message.success(`${uploaded.name} uploaded.`)
+    } catch (error) {
+      message.error(errorMessage(error))
+      throw error
+    } finally {
+      setUploading(false)
+    }
   }
 
   const handleReport = useCallback(
@@ -112,12 +143,36 @@ export default function App() {
   }
 
   const handleNewDataset = () => {
-    setStep(0)
+    if (!uploading) fileInputRef.current?.click()
+  }
+
+  const handleRemoveSelectedDataset = () => {
     setDataset(null)
     setProfile(null)
     setQuality(null)
     setCleaned(false)
     setCleanResult(null)
+  }
+
+  const handleDeleteDataset = async (id) => {
+    setDeletingId(id)
+    try {
+      await deleteDataset(id)
+      setDatasets((current) => current.filter((item) => item.dataset_id !== id))
+      if (dataset?.id === id) {
+        setStep(0)
+        setDataset(null)
+        setProfile(null)
+        setQuality(null)
+        setCleaned(false)
+        setCleanResult(null)
+      }
+      message.success('Dataset deleted.')
+    } catch (error) {
+      message.error(errorMessage(error))
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const activeSummary = datasets.find((item) => item.dataset_id === dataset?.id)
@@ -155,8 +210,11 @@ export default function App() {
           datasetsLoading={datasetsLoading}
           activeId={dataset?.id}
           loadingId={loadingId}
+          deletingId={deletingId}
           onSelectDataset={handleSelectDataset}
+          onDeleteDataset={handleDeleteDataset}
           onNewDataset={handleNewDataset}
+          newDatasetDisabled={uploading}
         />
       </Sider>
 
@@ -169,8 +227,9 @@ export default function App() {
               <UploadStep
                 dataset={dataset}
                 profile={profile}
-                onUploaded={handleUploaded}
-                onProfile={setProfile}
+                uploading={uploading}
+                onFileSelected={handleFileSelected}
+                onRemoveDataset={handleRemoveSelectedDataset}
                 onNext={() => setStep(1)}
               />
             )}
@@ -203,6 +262,24 @@ export default function App() {
           </div>
         </Content>
       </Layout>
+      <input
+        ref={fileInputRef}
+        className="native-dataset-picker"
+        type="file"
+        accept=".csv,.xlsx"
+        disabled={uploading}
+        onChange={async (event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) {
+            try {
+              await handleFileSelected(file)
+            } catch {
+              // The upload handler already displayed the error.
+            }
+          }
+        }}
+      />
     </Layout>
   )
 }

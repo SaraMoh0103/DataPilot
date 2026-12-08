@@ -1,12 +1,14 @@
 from datetime import timezone
 from pathlib import Path
+import shutil
 
 import polars as pl
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Dataset, QualityReport
+from models import ChatMessage, CleaningOperation, Dataset, QualityReport, Recommendation
+from storage import DATA_DIR, dataset_dir
 from utils import to_json_safe
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
@@ -73,3 +75,24 @@ def get_dataset(dataset_id: str, db: Session = Depends(get_db)):
         "columns": [{"name": name, "dtype": str(dtype)} for name, dtype in preview.schema.items()],
         "preview": _preview_rows(preview),
     }
+
+
+@router.delete("/{dataset_id}", status_code=204)
+def delete_dataset(dataset_id: str, db: Session = Depends(get_db)):
+    dataset = db.get(Dataset, dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+
+    folder = dataset_dir(dataset_id).resolve()
+    if folder.parent != DATA_DIR.resolve():
+        raise HTTPException(status_code=400, detail="Invalid dataset storage path.")
+
+    # Remove every row that points to the dataset before deleting its parent record.
+    for model in (ChatMessage, CleaningOperation, Recommendation, QualityReport):
+        db.query(model).filter(model.dataset_id == dataset_id).delete(synchronize_session=False)
+    db.delete(dataset)
+    db.commit()
+
+    # The folder contains the original upload and all derived parquet files.
+    if folder.exists():
+        shutil.rmtree(folder, ignore_errors=False)

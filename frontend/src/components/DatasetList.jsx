@@ -1,5 +1,5 @@
-import { Skeleton, Tooltip } from 'antd'
-import { FileExcelOutlined, FileTextOutlined, LoadingOutlined } from '@ant-design/icons'
+import { Button, Popconfirm, Skeleton, Tooltip } from 'antd'
+import { DeleteOutlined, FileExcelOutlined, FileTextOutlined, LoadingOutlined } from '@ant-design/icons'
 import { RATING_COLORS } from '../constants'
 import { formatNumber, formatRelativeTime } from '../format'
 
@@ -7,7 +7,7 @@ function FileIcon({ name }) {
   return /\.xlsx$/i.test(name) ? <FileExcelOutlined /> : <FileTextOutlined />
 }
 
-export default function DatasetList({ datasets, loading, activeId, loadingId, collapsed, onSelect }) {
+export default function DatasetList({ datasets, loading, activeId, loadingId, deletingId, collapsed, onSelect, onDelete }) {
   if (loading && datasets.length === 0) {
     return (
       <div className="dataset-skeleton">
@@ -34,7 +34,7 @@ export default function DatasetList({ datasets, loading, activeId, loadingId, co
           <button
             type="button"
             className={`dataset-item${active ? ' active' : ''}${collapsed ? ' collapsed' : ''}`}
-            disabled={missing}
+            disabled={missing || deletingId === item.dataset_id}
             onClick={() => onSelect(item.dataset_id)}
           >
             <span className="dataset-icon">
@@ -59,22 +59,47 @@ export default function DatasetList({ datasets, loading, activeId, loadingId, co
           </button>
         )
 
-        if (!collapsed) return <div key={item.dataset_id}>{button}</div>
+        const deleteButton = (
+          <Popconfirm
+            title="Delete this dataset?"
+            description="This permanently removes the dataset and its saved files."
+            okText="Delete"
+            okButtonProps={{ danger: true, loading: deletingId === item.dataset_id }}
+            cancelText="Cancel"
+            onConfirm={() => onDelete(item.dataset_id)}
+          >
+            <Button
+              className="dataset-delete"
+              type="text"
+              danger
+              size="small"
+              aria-label={`Delete ${item.name}`}
+              title={collapsed ? `Delete ${item.name}` : undefined}
+              icon={<DeleteOutlined />}
+              loading={deletingId === item.dataset_id}
+              onClick={(event) => event.stopPropagation()}
+            />
+          </Popconfirm>
+        )
+
+        if (!collapsed) return <div className="dataset-entry" key={item.dataset_id}>{button}{deleteButton}</div>
 
         return (
-          <Tooltip
-            key={item.dataset_id}
-            placement="right"
-            title={
-              <div>
-                <strong>{item.name}</strong>
-                <div>{meta}</div>
-                {item.quality_score !== null && <div>Quality {formatNumber(item.quality_score, 1)}</div>}
-              </div>
-            }
-          >
-            {button}
-          </Tooltip>
+          <div className="dataset-entry collapsed" key={item.dataset_id}>
+            <Tooltip
+              placement="right"
+              title={
+                <div>
+                  <strong>{item.name}</strong>
+                  <div>{meta}</div>
+                  {item.quality_score !== null && <div>Quality {formatNumber(item.quality_score, 1)}</div>}
+                </div>
+              }
+            >
+              {button}
+            </Tooltip>
+            {deleteButton}
+          </div>
         )
       })}
     </div>
