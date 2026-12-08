@@ -1,0 +1,130 @@
+/* ---------- Header strip ---------- */
+.dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: var(--gap);
+}
+
+.dash-header-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dash-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dash-header-tags .ant-tag {
+  margin: 0;
+}
+
+/* ---------- Controls ---------- */
+.dash-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px 24px;
+}
+
+.dash-field-wide {
+  grid-column: span 2;
+}
+
+.dash-field-label {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-field-hint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- KPI text and trend colours ---------- */
+.kpi-text {
+  display: block;
+  font-size: 20px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.kpi-up {
+  color: #389e0d;
+}
+
+.kpi-down {
+  color: #cf1322;
+}
+
+/* ---------- Charts ---------- */
+.chart-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 20px;
+}
+
+.chart-why {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f0f7ff;
+  border: 1px solid #d6e8ff;
+  border-radius: 8px;
+  color: #374151;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chart-why .anticon {
+  flex: none;
+  padding-top: 3px;
+  color: var(--primary);
+}
+
+.chart-body {
+  flex: 1;
+  min-height: 340px;
+}
+
+.chart-footnote {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.chart-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 200px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dashboard-chart-grid {
+  margin-bottom: 24px;
+}
+
+.dash-detected {
+  margin-top: 24px;
+}
+
+@media (max-width: 768px) {
+  .dash-field-wide {
+    grid-column: span 1;
+  }
+}

@@ -6,6 +6,7 @@ import Sidebar from './components/Sidebar.jsx'
 import { COMING_SOON, STEPS } from './stepsConfig.jsx'
 import CleanStep from './steps/CleanStep.jsx'
 import ComingSoon from './steps/ComingSoon.jsx'
+import DashboardStep from './steps/DashboardStep.jsx'
 import QualityStep from './steps/QualityStep.jsx'
 import UploadStep from './steps/UploadStep.jsx'
 
@@ -256,7 +257,17 @@ export default function App() {
               />
             )}
 
-            {step >= 3 && COMING_SOON[step] && (
+            {step === 4 && dataset && (
+              <DashboardStep
+                key={dataset.id}
+                dataset={dataset}
+                onBack={() => setStep(3)}
+                onNext={() => setStep(5)}
+                onGoToClean={() => setStep(2)}
+              />
+            )}
+
+            {step >= 3 && step !== 4 && COMING_SOON[step] && (
               <ComingSoon icon={STEPS[step].icon} description={COMING_SOON[step]} onBack={() => setStep(step - 1)} />
             )}
           </div>

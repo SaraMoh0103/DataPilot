@@ -70,6 +70,18 @@ export async function getCleaningHistory(datasetId) {
   return data
 }
 
+// Use the same browser download flow for generated reports and server files.
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 // Downloads the cleaned file. fallbackName is used when the server does not expose its file name.
 export async function downloadCleaned(datasetId, format, fallbackName) {
   let response
@@ -96,12 +108,24 @@ export async function downloadCleaned(datasetId, format, fallbackName) {
   const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
   const filename = match ? decodeURIComponent(match[1]) : fallbackName
 
-  const url = URL.createObjectURL(response.data)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+  downloadBlob(response.data, filename)
+}
+// ---------- Dashboard ----------
+// config holds only what the user explicitly chose; anything missing is left to the backend.
+export async function getDashboard(datasetId, config = {}, signal) {
+  const params = {}
+  if (config.metric) params.metric = config.metric
+  if (config.date) params.date = config.date
+  if (config.agg) params.agg = config.agg
+  if (config.from) params.from = config.from
+  if (config.to) params.to = config.to
+
+  const filters = {}
+  Object.entries(config.filters ?? {}).forEach(([column, values]) => {
+    if (Array.isArray(values) && values.length > 0) filters[column] = values
+  })
+  if (Object.keys(filters).length > 0) params.filters = JSON.stringify(filters) // Axios encodes it
+
+  const { data } = await api.get(`/datasets/${datasetId}/dashboard`, { params, signal })
+  return data
 }

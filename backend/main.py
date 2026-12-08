@@ -8,6 +8,7 @@ import models  # noqa: F401  (registers the tables)
 from ingestion.datasets import router as datasets_router
 from cleaning.clean_routes import router as clean_router
 from cleaning.routes import router as cleaning_router
+from dashboards.routes import router as dashboard_router
 from ingestion.upload import router as upload_router
 from profiling.routes import router as profile_router
 from reports.routes import router as export_router
@@ -33,6 +34,7 @@ app.include_router(profile_router)
 app.include_router(cleaning_router)
 app.include_router(clean_router)
 app.include_router(export_router)
+app.include_router(dashboard_router)
 
 @app.get("/health")
 def health():
