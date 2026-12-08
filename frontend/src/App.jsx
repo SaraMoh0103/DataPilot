@@ -7,6 +7,7 @@ import { COMING_SOON, STEPS } from './stepsConfig.jsx'
 import CleanStep from './steps/CleanStep.jsx'
 import ComingSoon from './steps/ComingSoon.jsx'
 import DashboardStep from './steps/DashboardStep.jsx'
+import ChatStep from './steps/ChatStep.jsx'
 import QualityStep from './steps/QualityStep.jsx'
 import UploadStep from './steps/UploadStep.jsx'
 
@@ -46,6 +47,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    // Load the persisted dataset list when the app mounts.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshDatasets()
   }, [refreshDatasets])
 
@@ -267,7 +270,11 @@ export default function App() {
               />
             )}
 
-            {step >= 3 && step !== 4 && COMING_SOON[step] && (
+            {step === 5 && dataset && (
+              <ChatStep key={dataset.id} dataset={dataset} />
+            )}
+
+            {step >= 3 && step !== 4 && step !== 5 && COMING_SOON[step] && (
               <ComingSoon icon={STEPS[step].icon} description={COMING_SOON[step]} onBack={() => setStep(step - 1)} />
             )}
           </div>

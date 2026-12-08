@@ -129,3 +129,24 @@ export async function getDashboard(datasetId, config = {}, signal) {
   const { data } = await api.get(`/datasets/${datasetId}/dashboard`, { params, signal })
   return data
 }
+
+// ---------- DataPilot Chatbot ----------
+export async function getChatConversations(datasetId) {
+  const { data } = await api.get(`/datasets/${datasetId}/chat/conversations`)
+  return data
+}
+
+export async function getChatHistory(datasetId, conversationId) {
+  const { data } = await api.get(`/datasets/${datasetId}/chat/history`, {
+    params: { conversation_id: conversationId },
+  })
+  return data
+}
+
+export async function sendChatMessage(datasetId, question, conversationId) {
+  const { data } = await api.post(`/datasets/${datasetId}/chat`, {
+    question,
+    conversation_id: conversationId,
+  })
+  return data
+}

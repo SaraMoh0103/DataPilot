@@ -34,8 +34,8 @@ export const STEPS = [
     icon: <DashboardOutlined />,
   },
   {
-    title: 'Ask',
-    subtitle: 'Ask business questions in plain language and get answers backed by real calculations.',
+    title: 'DataPilot Chatbot',
+    subtitle: 'Ask questions about your dataset in plain language and explore the evidence behind each answer.',
     icon: <RobotOutlined />,
   },
 ]
@@ -44,5 +44,4 @@ export const COMING_SOON = {
   2: 'Review DataPilot’s suggested fixes, approve or reject each one, apply them, and compare the data before and after.',
   3: 'Statistics, distributions, correlations and trends, generated automatically from your cleaned data.',
   4: 'Key business numbers and interactive charts with filters, built for your dataset.',
-  5: 'Ask business questions in plain language, for example “Why did sales decrease in March?”, and get answers backed by real calculations.',
 }

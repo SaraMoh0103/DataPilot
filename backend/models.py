@@ -72,6 +72,7 @@ class ChatMessage(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     dataset_id: Mapped[str] = mapped_column(ForeignKey("datasets.id"), index=True)
+    conversation_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     role: Mapped[str] = mapped_column(String(10))  # "user" or "assistant"
     content: Mapped[str] = mapped_column(Text)
     evidence: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # table, chart, sql, etc.
