@@ -116,17 +116,23 @@ def _missing_rule(issue, df, roles, type_by_col, skipped):
         _skip(skipped, issue, f"'{column}' looks like an identifier. Empty IDs are never filled with made-up values.")
         return None
 
-    if percent > DROP_COLUMN_THRESHOLD:
-        reason = (f"'{column}' is empty in {count:,} rows ({percent:.0f}%), which is too little information to fill "
-                  "reliably. Removing the column is the cleanest option; keep it if the few values it has matter to you.")
-        return _make(issue, "drop_column", ["keep"], reason, "high", severity="high")
-
     is_date = pd.api.types.is_datetime64_any_dtype(series) or (
         type_issue is not None and type_issue.get("problem") == "date_as_text"
     )
+    missing_settings = {"replace_kind": "missing_values"}
+    if type_issue is not None and type_issue.get("problem") == "date_as_text":
+        missing_settings["target_type"] = "datetime"
+
+    if percent > DROP_COLUMN_THRESHOLD:
+        reason = (f"'{column}' is empty in {count:,} rows ({percent:.0f}%), which is too little information to fill "
+                  "reliably. Removing the column is the cleanest option; keep it if the few values it has matter to you.")
+        return _make(issue, "drop_column", ["replace_custom", "keep"], reason, "high",
+                     missing_settings, severity="high")
+
     if is_date:
-        _skip(skipped, issue, f"'{column}' is a date column. Dates are never guessed, so rows without a date stay empty.")
-        return None
+        reason = f"'{column}' is a date column. Dates are not guessed, but you can enter a date to fill the {count:,} empty values yourself."
+        return _make(issue, "keep", ["replace_custom"], reason, risk="medium",
+                     settings=missing_settings)
 
     risk = "low" if percent <= 20 else "medium"
     numeric = numeric_view(series, type_issue)
@@ -137,6 +143,7 @@ def _missing_rule(issue, df, roles, type_by_col, skipped):
             skew = 0.0
         few_levels = numeric.nunique() <= DISCRETE_MAX_LEVELS
         settings = {"skewness": round(skew, 2), "distinct_values": int(numeric.nunique())}
+        settings["replace_kind"] = "missing_values"
 
         if few_levels or abs(skew) > SKEW_LIMIT:
             value = compute_fill_value(series, "impute_median", type_issue)
@@ -147,19 +154,20 @@ def _missing_rule(issue, df, roles, type_by_col, skipped):
             else:
                 reason = (f"{count:,} values ({percent:.1f}%) of '{column}' are empty. The values are lopsided, so the "
                           f"median ({_fmt(value)}) is a safer stand-in than the average.")
-            return _make(issue, "impute_median", ["impute_mean", "keep"], reason, risk, settings)
+            return _make(issue, "impute_median", ["impute_mean", "replace_custom", "keep"], reason, risk, settings)
 
         value = compute_fill_value(series, "impute_mean", type_issue)
         settings["preview_value"] = value
         reason = (f"{count:,} values ({percent:.1f}%) of '{column}' are empty. The values are fairly even, so the "
                   f"average ({_fmt(value)}) is a fair stand-in.")
-        return _make(issue, "impute_mean", ["impute_median", "keep"], reason, risk, settings)
+        return _make(issue, "impute_mean", ["impute_median", "replace_custom", "keep"], reason, risk, settings)
 
     # categorical / text
     counts = series.dropna().astype(str).value_counts()
     if counts.empty:
-        _skip(skipped, issue, f"'{column}' has no values to learn from.")
-        return None
+        reason = f"'{column}' has no values to learn from. You can enter a value yourself to fill its {count:,} empty cells."
+        return _make(issue, "keep", ["replace_custom"], reason, risk,
+                     {"replace_kind": "missing_values"})
     if role.get("unique_ratio", 0) >= NEAR_UNIQUE_RATIO:
         _skip(skipped, issue, f"'{column}' holds almost-unique text, so a typical value would be meaningless.")
         return None
@@ -168,12 +176,12 @@ def _missing_rule(issue, df, roles, type_by_col, skipped):
     if share >= MODE_SHARE_MIN:
         reason = (f"{count:,} values ({percent:.1f}%) of '{column}' are empty. One value covers {share:.0%} of the "
                   "rows, so filling with it changes very little.")
-        return _make(issue, "impute_mode", ["fill_unknown", "keep"], reason, risk,
-                     {"preview_value": str(counts.index[0]), "mode_share": round(share, 3)})
+        return _make(issue, "impute_mode", ["fill_unknown", "replace_custom", "keep"], reason, risk,
+                     {"preview_value": str(counts.index[0]), "mode_share": round(share, 3), "replace_kind": "missing_values"})
     reason = (f"{count:,} values ({percent:.1f}%) of '{column}' are empty. No single value dominates, so guessing the "
               "most common one could mislead. Filling with 'Unknown' keeps them visible.")
-    return _make(issue, "fill_unknown", ["impute_mode", "keep"], reason, risk,
-                 {"fill_value": "Unknown", "mode_share": round(share, 3)})
+    return _make(issue, "fill_unknown", ["impute_mode", "replace_custom", "keep"], reason, risk,
+                 {"fill_value": "Unknown", "mode_share": round(share, 3), "replace_kind": "missing_values"})
 
 
 def _duplicate_rows_rule(issue):
@@ -220,14 +228,15 @@ def _invalid_rule(issue, checks, hints, masks):
             if other != column and (mask & mine).sum() / mine.sum() >= SHARED_ROWS_MIN_OVERLAP:
                 partners.append(other)
     names = ", ".join(f"'{p}'" for p in partners)
-    settings = {"min_value": min_value, "flag_column": f"{column}_needs_review", "same_rows_as": partners}
+    settings = {"min_value": min_value, "flag_column": f"{column}_needs_review", "same_rows_as": partners,
+                "replace_kind": "invalid_values"}
 
     if _is_confident(check, hints.get(column, {})):
         reason = (f"{count:,} values in '{column}' are below {min_value}, which should be impossible. Making them "
                   "empty keeps wrong numbers out of your totals. Your original file is never changed.")
         if partners:
             reason += f" These are the same rows as the negative values in {names}."
-        return _make(issue, "set_null", ["flag", "keep"], reason, "medium", settings)
+        return _make(issue, "set_null", ["replace_custom", "flag", "keep"], reason, "medium", settings)
 
     explained_by = [p for p in partners
                     if _is_confident(checks.get(("invalid_negative", p), {}), hints.get(p, {}))]
@@ -235,18 +244,18 @@ def _invalid_rule(issue, checks, hints, masks):
         reason = (f"{count:,} values in '{column}' are below {min_value}. They sit on the same rows as the invalid "
                   f"values in {', '.join(repr(p) for p in explained_by)}, so they come from the same mistake. "
                   "Making them empty keeps them out of your totals.")
-        return _make(issue, "set_null", ["flag", "keep"], reason, "medium", settings)
+        return _make(issue, "set_null", ["replace_custom", "flag", "keep"], reason, "medium", settings)
 
     if check.get("confidence") == "high":
         reason = (f"{count:,} values in '{column}' are below {min_value}. The column name suggests that is impossible, "
                   "but negative values can be genuine here (for example refunds or returns), so they are only "
                   "marked for review.")
-        return _make(issue, "flag", ["set_null", "keep"], reason, "low", settings)
+        return _make(issue, "flag", ["set_null", "replace_custom", "keep"], reason, "low", settings)
 
     reason = (f"Only {count:,} values in '{column}' are negative while almost everything else is {min_value} or "
               "higher. They are probably mistakes, but a negative can be a genuine entry such as a return, so they "
               "are only marked for review.")
-    return _make(issue, "flag", ["set_null", "keep"], reason, "low", settings)
+    return _make(issue, "flag", ["set_null", "replace_custom", "keep"], reason, "low", settings)
 
 
 def _outlier_rule(issue, outliers, roles):
@@ -260,8 +269,8 @@ def _outlier_rule(issue, outliers, roles):
     else:
         reason = (f"{issue['count']:,} values in '{column}' fall far outside the normal range ({lower:,.2f} to "
                   f"{upper:,.2f}). They may be genuine large transactions, so the safe default is to keep them.")
-    return _make(issue, "keep", ["cap_iqr", "remove"], reason, "low",
-                 {"lower_bound": lower, "upper_bound": upper, "count": issue["count"]})
+    return _make(issue, "keep", ["cap_iqr", "remove", "replace_custom"], reason, "low",
+                 {"lower_bound": lower, "upper_bound": upper, "count": issue["count"], "replace_kind": "outliers"})
 
 
 def _text_rule(issue, texts):
@@ -286,8 +295,10 @@ def _type_rule(issue, types):
     reason = f"'{column}' holds numbers stored as text. Converting them enables sums and averages."
     if bad:
         reason += f" {bad:,} values are not numbers and would become empty."
-    return _make(issue, "convert_type", ["keep"], reason, "medium" if bad else "low",
-                 {"target_type": "numeric", "non_numeric_values": bad})
+    options = ["keep", "replace_custom"] if bad else ["keep"]
+    return _make(issue, "convert_type", options, reason, "medium" if bad else "low",
+                 {"target_type": "numeric", "non_numeric_values": bad,
+                  "replace_kind": "type_mismatch" if bad else None})
 
 
 def _placeholder_rule(issue, placeholders):
@@ -295,8 +306,9 @@ def _placeholder_rule(issue, placeholders):
     reason = (f"{issue['count']:,} values in '{column}' are text such as N/A or a dash that usually means 'no value'. "
               "Treating them as empty lets them be counted and handled like other missing data. If they are real "
               "categories in your data, keep them.")
-    return _make(issue, "replace_placeholders", ["keep"], reason, "medium",
-                 {"values": [v["value"] for v in finding.get("values", [])]})
+    return _make(issue, "replace_placeholders", ["replace_custom", "keep"], reason, "medium",
+                 {"values": [v["value"] for v in finding.get("values", [])],
+                  "replace_kind": "placeholder_values"})
 
 
 # ---------------------------------------------------------------------------

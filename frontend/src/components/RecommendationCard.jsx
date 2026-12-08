@@ -1,4 +1,5 @@
-import { Button, Card, Select, Tag } from 'antd'
+import { useState } from 'react'
+import { Button, Card, Input, Select, Tag } from 'antd'
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons'
 import { SEVERITY_COLORS } from '../constants'
 import { formatNumber, formatPercent } from '../format'
@@ -35,6 +36,9 @@ function buildFacts(rec) {
     const shown = typeof s.preview_value === 'number' ? formatNumber(s.preview_value) : JSON.stringify(s.preview_value)
     facts.push(['Estimated fill value', `about ${shown}`])
   }
+  if (rec.action === 'replace_custom' && has('custom_value')) {
+    facts.push(['Replacement value', JSON.stringify(s.custom_value)])
+  }
   if (has('fill_value')) facts.push(['Text used to fill gaps', JSON.stringify(s.fill_value)])
   if (has('mode_share')) facts.push(['Share of the most common value', shareText(s.mode_share)])
   if (has('skewness')) facts.push(['Skewness', `${formatNumber(s.skewness, 2)} (close to 0 means evenly spread)`])
@@ -59,7 +63,12 @@ function buildFacts(rec) {
   return facts
 }
 
-export default function RecommendationCard({ rec, busy, onSetStatus, onChangeAction }) {
+export default function RecommendationCard({ rec, busy, onSetStatus, onChangeAction, onSetCustomValue }) {
+  const savedCustomValue = rec.settings?.custom_value
+  const savedCustomValueText = savedCustomValue == null ? '' : String(savedCustomValue)
+  const [customDraft, setCustomDraft] = useState({ id: rec.id, value: savedCustomValueText })
+  const customValue = customDraft.id === rec.id ? customDraft.value : savedCustomValueText
+  const customValueSaved = Boolean(savedCustomValueText.trim()) && customValue.trim() === savedCustomValueText.trim()
   const options = rec.options ?? []
   const recommended = options.find((option) => option.action === rec.recommended_action)
   const changed = rec.action !== rec.recommended_action
@@ -92,6 +101,32 @@ export default function RecommendationCard({ rec, busy, onSetStatus, onChangeAct
             label: option.action === rec.recommended_action ? `${option.label} (recommended)` : option.label,
           }))}
         />
+        {rec.action === 'replace_custom' && (
+          <div className="rec-custom-value">
+            <div className="rec-label">Replacement value</div>
+            <div className="rec-custom-value-row">
+              <Input
+                value={customValue}
+                maxLength={255}
+                disabled={busy}
+                placeholder={rec.settings?.target_type === 'numeric' ? 'For example, 0' : 'Enter a replacement value'}
+                onChange={(event) => setCustomDraft({ id: rec.id, value: event.target.value })}
+                onPressEnter={() => customValue.trim() && onSetCustomValue(customValue)}
+              />
+              <Button
+                disabled={busy || !customValue.trim() || customValue.trim() === savedCustomValueText.trim()}
+                loading={busy}
+                onClick={() => onSetCustomValue(customValue)}
+              >
+                Save value
+              </Button>
+            </div>
+            <div className="rec-note">
+              The value is checked against the column type. It replaces only values affected by this issue. Save it
+              before approving the fix.
+            </div>
+          </div>
+        )}
         {rec.action === 'keep' && (
           <div className="rec-note">No change will be made to the data. Your decision is simply recorded.</div>
         )}
@@ -120,6 +155,7 @@ export default function RecommendationCard({ rec, busy, onSetStatus, onChangeAct
           type={approved ? 'primary' : 'default'}
           icon={<CheckOutlined />}
           loading={busy}
+          disabled={busy || (rec.action === 'replace_custom' && !customValueSaved)}
           onClick={() => onSetStatus(approved ? 'pending' : 'approved')}
         >
           {approved ? 'Approved' : 'Approve'}

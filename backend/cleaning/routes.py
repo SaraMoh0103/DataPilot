@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from cleaning.transformations import StepRefused, coerce_replacement_value
 from cleaning.recommendations import build_recommendations, improve_reasons_with_llm
 from database import get_db
 from models import Dataset, QualityReport, Recommendation
@@ -114,6 +115,7 @@ def get_recommendations(dataset_id: str, db: Session = Depends(get_db)):
 class RecommendationUpdate(BaseModel):
     status: Literal["pending", "approved", "rejected"]
     action: str | None = None  # optional: pick one of the alternatives offered for this recommendation
+    custom_value: str | None = None
 
 
 @router.patch("/recommendations/{rec_id}")
@@ -127,6 +129,35 @@ def update_recommendation(rec_id: str, body: RecommendationUpdate, db: Session =
         if body.action not in allowed:
             raise HTTPException(status_code=422, detail=f"Action must be one of: {', '.join(allowed)}")
         rec.action = body.action
+        if body.action == "replace_custom" and not (rec.params or {}).get("settings", {}).get("custom_value"):
+            rec.status = "pending"
+
+    if body.custom_value is not None:
+        if rec.action != "replace_custom":
+            raise HTTPException(status_code=422, detail="Select the custom replacement option first.")
+        if len(body.custom_value) > 255 or not body.custom_value.strip():
+            raise HTTPException(status_code=422, detail="Enter a replacement value of 1 to 255 characters.")
+        # SQLAlchemy's JSON column does not track nested dict mutations. Copy the outer
+        # object before assigning settings so the replacement is persisted to the DB.
+        params = dict(rec.params or {})
+        settings = dict(params.get("settings", {}))
+        if settings.get("replace_kind") not in {
+            "missing_values", "invalid_values", "outliers", "placeholder_values", "type_mismatch"
+        }:
+            raise HTTPException(status_code=422, detail="This issue does not support a custom replacement.")
+        dataset = db.get(Dataset, rec.dataset_id)
+        if dataset is None:
+            raise HTTPException(status_code=404, detail="Dataset not found.")
+        frame = _load_raw_pandas(dataset)
+        if rec.column_name not in frame.columns:
+            raise HTTPException(status_code=422, detail="The recommendation column is not in the dataset.")
+        try:
+            coerce_replacement_value(frame[rec.column_name], body.custom_value, settings)
+        except StepRefused as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        settings["custom_value"] = body.custom_value.strip()
+        params["settings"] = settings
+        rec.params = params
 
     rec.status = body.status
     db.commit()

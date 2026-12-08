@@ -202,8 +202,25 @@ try:
           first.shape == raw_frame.shape and first.isna().sum().equals(raw_frame.isna().sum()))
 
     # ---- run 2: approve some, reject one, leave one pending
-    for issue_id in ("duplicate_rows", "missing:customer_age", "missing:discount", "invalid:quantity"):
+    for issue_id in ("duplicate_rows", "missing:customer_age", "missing:discount"):
         client.patch(f"/recommendations/{by_issue[issue_id]['id']}", json={"status": "approved"})
+    quantity_rec = by_issue["invalid:quantity"]
+    selected = client.patch(f"/recommendations/{quantity_rec['id']}",
+                            json={"status": "pending", "action": "replace_custom"})
+    check("custom replacement option is saved on the recommendation",
+          selected.status_code == 200 and selected.json()["action"] == "replace_custom")
+    invalid_value = client.patch(f"/recommendations/{quantity_rec['id']}",
+                                 json={"status": "pending", "action": "replace_custom", "custom_value": "not-a-number"})
+    check("custom replacement rejects values that do not match a numeric column", invalid_value.status_code == 422)
+    saved_value = client.patch(f"/recommendations/{quantity_rec['id']}",
+                               json={"status": "pending", "action": "replace_custom", "custom_value": "0"})
+    check("custom numeric value is persisted before approval",
+          saved_value.status_code == 200 and saved_value.json()["settings"].get("custom_value") == "0")
+    approved_value = client.patch(f"/recommendations/{quantity_rec['id']}", json={"status": "approved"})
+    check("approval retains the selected action and custom value",
+          approved_value.status_code == 200 and approved_value.json()["action"] == "replace_custom"
+          and approved_value.json()["settings"].get("custom_value") == "0"
+          and approved_value.json()["status"] == "approved")
     client.patch(f"/recommendations/{by_issue['text:region']['id']}", json={"status": "rejected"})
     check("an outlier recommendation is left pending", by_issue["outliers:unit_price"]["status"] == "pending")
 
@@ -213,20 +230,23 @@ try:
     applied = body["applied"]
     pairs = {(a["action"], a["column"]) for a in applied}
     check("exactly the approved steps ran",
-          ("drop_duplicates", None) in pairs and ("set_null", "quantity") in pairs
+          ("drop_duplicates", None) in pairs and ("replace_custom", "quantity") in pairs
           and {c for a, c in pairs if a.startswith("impute")} == {"customer_age", "discount"} and len(applied) == 4)
     orders = [ACTION_ORDER[a["action"]] for a in applied]
     check("steps ran in the fixed order", orders == sorted(orders) and [a["step"] for a in applied] == [1, 2, 3, 4])
     by_action = {a["action"]: a for a in applied}
-    check("duplicates removed first, so the negatives are counted once (20 and 2, not 4)",
-          by_action["drop_duplicates"]["rows_affected"] == 20 and by_action["set_null"]["rows_affected"] == 2)
+    check("duplicates removed first, then both remaining negative quantities were replaced",
+          by_action["drop_duplicates"]["rows_affected"] == 20
+          and by_action["replace_custom"]["rows_affected"] == 2
+          and "with 0" in by_action["replace_custom"]["detail"])
     check("nothing was skipped", body["skipped"] == [])
 
     cleaned = pd.read_parquet(cleaned_file)
     deduped = raw_frame.drop_duplicates().reset_index(drop=True)
     check("600 rows remain (620 minus 20 duplicates)", len(cleaned) == 600 and body["rows"] == {"before": 620, "after": 600})
     check("approved fills left no gaps", cleaned["customer_age"].notna().all() and cleaned["discount"].notna().all())
-    check("approved set_null emptied exactly the 2 negative quantities", int(cleaned["quantity"].isna().sum()) == 2)
+    check("the saved custom value replaced both invalid quantities in cleaned.parquet",
+          int(cleaned["quantity"].isna().sum()) == 0 and list(cleaned.loc[[5, 6], "quantity"]) == [0, 0])
     check("a REJECTED recommendation changed nothing (region variants remain)", "cairo" in set(cleaned["region"]))
     check("a PENDING recommendation changed nothing (extreme prices remain)", float(cleaned["unit_price"].max()) == 50000.0)
     check("columns nobody touched are identical to the raw data",
@@ -265,8 +285,9 @@ try:
           response.status_code == 200 and response.content[:3] == b"\xef\xbb\xbf" and len(back) == 600
           and "القاهرة" in set(back["city_ar"]) and "attachment" in response.headers["content-disposition"])
     as_text = pd.read_csv(io.BytesIO(response.content), encoding="utf-8-sig", dtype=str)
-    check("CSV download: whole numbers keep their integer format and the 2 emptied cells are empty",
-          not as_text["quantity"].dropna().str.contains(".", regex=False).any() and back["quantity"].isna().sum() == 2)
+    check("CSV download contains the applied whole-number replacements",
+          not as_text["quantity"].dropna().str.contains(".", regex=False).any()
+          and back.loc[[5, 6], "quantity"].tolist() == [0, 0] and back["quantity"].isna().sum() == 0)
     response = client.get(f"{base}/download?format=xlsx")
     sheet = openpyxl.load_workbook(io.BytesIO(response.content)).active
     check("Excel download: reopens with the same rows, Arabic intact",

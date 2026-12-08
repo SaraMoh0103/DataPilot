@@ -10,7 +10,7 @@ import pandas as pd
 
 from cleaning.labels import ACTION_LABELS
 from cleaning.recommendations import compute_fill_value
-from cleaning.transformations import TRANSFORMS, StepRefused
+from cleaning.transformations import TRANSFORMS, StepRefused, coerce_replacement_value
 
 logger = logging.getLogger("datapilot.cleaning")
 
@@ -20,7 +20,7 @@ ACTION_ORDER = {
     "convert_type": 10, "replace_placeholders": 20, "standardize_text": 30, "drop_duplicates": 40,
     "flag": 45, "set_null": 50,
     "impute_median": 60, "impute_mean": 60, "impute_mode": 60, "fill_unknown": 60,
-    "cap_iqr": 70, "remove": 75, "keep": 80, "drop_column": 90,
+    "replace_custom": 55, "cap_iqr": 70, "remove": 75, "keep": 80, "drop_column": 90,
 }
 FILL_ACTIONS = {"impute_median", "impute_mean", "impute_mode", "fill_unknown"}
 NUMBER_ACTIONS = {"impute_median", "impute_mean", "set_null", "cap_iqr", "remove"}
@@ -37,6 +37,8 @@ def _describe(action: str, column, affected: int, fill=None) -> str:
     n = f"{affected:,}"
     if action in FILL_ACTIONS:
         return f"Filled {n} empty cells in '{column}' with {_show(fill)}."
+    if action == "replace_custom":
+        return f"Replaced {n} affected values in '{column}' with {_show(fill)}."
     return {
         "convert_type": f"Converted {n} values in '{column}' to the right type.",
         "replace_placeholders": f"Turned {n} placeholder values in '{column}' into empty cells.",
@@ -52,6 +54,18 @@ def _describe(action: str, column, affected: int, fill=None) -> str:
 
 def _offered(item: dict) -> bool:
     return item["action"] in {option["action"] for option in item["params"].get("options", [])}
+
+
+def _action_order(item: dict) -> tuple[int, str]:
+    if item["action"] == "replace_custom":
+        kind = item["params"].get("settings", {}).get("replace_kind")
+        if kind == "type_mismatch":
+            return 10, item["column"] or ""
+        if kind == "placeholder_values":
+            return 20, item["column"] or ""
+        if kind == "outliers":
+            return 70, item["column"] or ""
+    return ACTION_ORDER.get(item["action"], 99), item["column"] or ""
 
 
 def _blocked_reason(item: dict, working: pd.DataFrame, removed_columns: set) -> str | None:
@@ -94,7 +108,7 @@ def run_cleaning(df: pd.DataFrame, approved: list[dict]):
         item["column"] for item in approved if item["action"] == "drop_column" and _offered(item)
     }
 
-    for item in sorted(approved, key=lambda i: (ACTION_ORDER.get(i["action"], 99), i["column"] or "")):
+    for item in sorted(approved, key=_action_order):
         action, column = item["action"], item["column"]
         base = {
             "recommendation_id": item["id"], "action": action,
@@ -117,6 +131,16 @@ def run_cleaning(df: pd.DataFrame, approved: list[dict]):
                 skipped.append({**base, "reason": "There is no value to fill the gaps with."})
                 continue
             settings["fill_value"] = fill
+        elif action == "replace_custom" and settings.get("custom_value") is None:
+            skipped.append({**base, "reason": "Enter and save a replacement value before applying this fix."})
+            continue
+        elif action == "replace_custom":
+            try:
+                fill = coerce_replacement_value(working[column], settings["custom_value"], settings)
+            except StepRefused as exc:
+                skipped.append({**base, "reason": str(exc)})
+                continue
+            settings["custom_value"] = fill
 
         empty_before = int(working[column].isna().sum()) if column in working.columns else None
         try:

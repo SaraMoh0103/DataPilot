@@ -178,6 +178,7 @@ export default function CleanStep({ dataset, result, onCleaned, onBack, onNext }
                 busy={Boolean(busy[rec.id])}
                 onSetStatus={(status) => decide(rec, { status, action: rec.action })}
                 onChangeAction={(action) => decide(rec, { status: rec.status, action })}
+                onSetCustomValue={(custom_value) => decide(rec, { status: rec.status, action: rec.action, custom_value })}
               />
             ))}
           </div>

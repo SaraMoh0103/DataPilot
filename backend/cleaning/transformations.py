@@ -6,6 +6,7 @@ They never touch files or the database and never modify the dataframe they recei
 """
 import re
 from collections import Counter
+from numbers import Number
 
 import numpy as np
 import pandas as pd
@@ -150,6 +151,91 @@ def fill_missing(df, column, params):
     return out, count
 
 
+def coerce_replacement_value(series: pd.Series, value, params: dict | None = None):
+    """Convert a user-entered replacement to the column or requested target type."""
+    params = params or {}
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise StepRefused("Enter a non-empty replacement value.")
+    text_value = value.strip() if isinstance(value, str) else str(value)
+
+    target_type = params.get("target_type")
+    non_null = series.dropna()
+    inferred_bools = bool(len(non_null)) and non_null.map(lambda item: isinstance(item, (bool, np.bool_))).all()
+    if pd.api.types.is_bool_dtype(series) or inferred_bools:
+        normalized = text_value.casefold()
+        if normalized not in ("true", "false"):
+            raise StepRefused("This column contains true/false values. Enter 'true' or 'false'.")
+        return normalized == "true"
+
+    inferred_numbers = bool(len(non_null)) and non_null.map(
+        lambda item: isinstance(item, Number) and not isinstance(item, (bool, np.bool_))
+    ).all()
+    if target_type == "numeric" or pd.api.types.is_numeric_dtype(series) or inferred_numbers:
+        try:
+            number = float(text_value.replace(",", ""))
+        except ValueError as exc:
+            raise StepRefused("This issue affects numeric values. Enter a numeric replacement.") from exc
+        if not np.isfinite(number):
+            raise StepRefused("Enter a finite number as the replacement value.")
+        inferred_integers = (
+            inferred_numbers
+            and not pd.api.types.is_float_dtype(series)
+            and non_null.map(lambda item: float(item).is_integer()).all()
+        )
+        if target_type != "numeric" and (pd.api.types.is_integer_dtype(series) or inferred_integers):
+            if not number.is_integer():
+                raise StepRefused("This column contains whole numbers. Enter a whole-number replacement.")
+            return int(number)
+        return number
+
+    if target_type == "datetime" or pd.api.types.is_datetime64_any_dtype(series):
+        parsed = pd.to_datetime(text_value, errors="coerce")
+        if pd.isna(parsed):
+            raise StepRefused("Enter a valid date or time as the replacement value.")
+        return parsed if pd.api.types.is_datetime64_any_dtype(series) else parsed.isoformat()
+
+    return text_value
+
+
+def replace_custom(df, column, params):
+    """Replace only rows affected by the recommendation that offered this action."""
+    out = df.copy()
+    series = out[column]
+    issue_kind = params.get("replace_kind")
+
+    if issue_kind == "missing_values":
+        mask = series.isna()
+    elif issue_kind == "invalid_values":
+        mask = _flag_mask(series < params.get("min_value", 0))
+    elif issue_kind == "outliers":
+        mask = _outside(series, params)
+    elif issue_kind == "placeholder_values":
+        normalized = series.astype("string").str.strip().str.casefold()
+        values = {str(value).strip().casefold() for value in params.get("values", [])}
+        mask = _flag_mask(normalized.isin(values))
+    elif issue_kind == "type_mismatch" and params.get("target_type") == "numeric":
+        text = series.astype("string").str.replace(",", "", regex=False).str.strip()
+        converted = pd.to_numeric(text.where(series.notna()), errors="coerce")
+        mask = series.notna() & converted.isna()
+        if not mask.any():
+            raise StepRefused("No invalid numeric values remain in this column.")
+        value = coerce_replacement_value(series, params.get("custom_value"), {"target_type": "numeric"})
+        converted.loc[mask] = value
+        out[column] = converted
+        return out, int(mask.sum())
+    else:
+        raise StepRefused("This issue does not support custom replacement.")
+
+    count = int(mask.sum())
+    if count == 0:
+        raise StepRefused("No values affected by this issue remain to replace.")
+    value = coerce_replacement_value(series, params.get("custom_value"), params)
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        series = series.astype(object)
+    out[column] = series.mask(mask, value)
+    return out, count
+
+
 def _outside(series: pd.Series, params: dict) -> pd.Series:
     mask = pd.Series(False, index=series.index)
     if params.get("lower_bound") is not None:
@@ -187,6 +273,7 @@ TRANSFORMS = {
     "impute_mean": fill_missing,
     "impute_mode": fill_missing,
     "fill_unknown": fill_missing,
+    "replace_custom": replace_custom,
     "cap_iqr": cap_to_bounds,
     "remove": remove_outliers,
     "drop_column": drop_column,

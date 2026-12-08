@@ -5,6 +5,7 @@ ACTION_LABELS = {
     "impute_median": "Calculate the median (middle value) and fill the gaps",
     "impute_mode": "Fill the gaps with the most common value",
     "fill_unknown": 'Fill the gaps with "Unknown"',
+    "replace_custom": "Replace with a specific value",
     "drop_column": "Remove the column",
     "drop_duplicates": "Remove duplicate rows",
     "standardize_text": "Standardize the spelling",

@@ -109,6 +109,19 @@
   min-width: 118px;
 }
 
+.rec-custom-value {
+  margin-top: 12px;
+}
+
+.rec-custom-value-row {
+  display: flex;
+  gap: 8px;
+}
+
+.rec-custom-value-row .ant-input {
+  min-width: 0;
+}
+
 /* ---------- Decision panel (stays in view while you scroll) ---------- */
 .decision-panel {
   position: sticky;
