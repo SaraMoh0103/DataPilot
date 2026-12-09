@@ -48,9 +48,30 @@ function EvidencePanel({ selectedMessage, question }) {
   const evidence = selectedMessage?.evidence
   const table = tableEvidence(evidence?.table)
   const chart = evidence?.chart
+  const chartTitle = typeof chart?.layout?.title === 'string'
+    ? chart.layout.title
+    : chart?.layout?.title?.text
+  const chartXaxis = chart?.layout?.xaxis || {}
+  const axisTitle = chartXaxis.title
+  const chartLayout = chart?.layout ? {
+    ...chart.layout,
+    title: { text: '' },
+    margin: { ...chart.layout.margin, b: Math.max(chart.layout.margin?.b || 0, 118) },
+    xaxis: {
+      ...chartXaxis,
+      automargin: true,
+      ...(axisTitle ? {
+        title: typeof axisTitle === 'string'
+          ? { text: axisTitle, standoff: 22 }
+          : { ...axisTitle, standoff: Math.max(axisTitle.standoff || 0, 22) },
+      } : {}),
+    },
+  } : undefined
   const sql = evidence?.sql
   const insights = evidence?.insights
-  const hasInsights = Boolean(evidence?.method || insights?.observed?.length || insights?.possible_causes?.length)
+  // Older saved answers may contain the former dataset-wide list without relevance metadata.
+  const edaInsights = (evidence?.eda_insights || []).filter((item) => Array.isArray(item.columns))
+  const hasInsights = Boolean(evidence?.method || insights?.observed?.length || insights?.possible_causes?.length || edaInsights.length)
   const tabs = [
     {
       key: 'table',
@@ -63,7 +84,10 @@ function EvidencePanel({ selectedMessage, question }) {
       label: 'Chart',
       disabled: !chart?.data?.length,
       children: chart?.data?.length
-        ? <PlotlyChart data={chart.data} layout={chart.layout} height={300} />
+        ? <div className="chat-evidence-chart">
+            {chartTitle && <h3 className="chat-evidence-chart-title">{chartTitle}</h3>}
+            <PlotlyChart data={chart.data} layout={chartLayout} height={340} />
+          </div>
         : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No chart for this answer." />,
     },
     {
@@ -80,6 +104,7 @@ function EvidencePanel({ selectedMessage, question }) {
       disabled: !hasInsights,
       children: hasInsights ? (
         <div className="chat-insights">
+          {edaInsights.length > 0 && <section><strong>Related dataset findings</strong><ul>{edaInsights.map((item, index) => <li key={`${item.kind}-${index}`}><b>{item.title}:</b> {item.text}</li>)}</ul></section>}
           {evidence.method && <section><strong>How this was answered</strong><p>{evidence.method}</p></section>}
           {insights?.observed?.length > 0 && <section><strong>What the data shows</strong><ul>{insights.observed.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
           {insights?.possible_causes?.length > 0 && <section><strong>Possible explanations</strong><ul>{insights.possible_causes.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}

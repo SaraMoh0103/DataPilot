@@ -21,6 +21,13 @@ def _load_raw_dataframe(dataset: Dataset) -> pl.DataFrame:
     return pl.read_parquet(parquet_path)
 
 
+def _cached_profile(dataset: Dataset, frame: pl.DataFrame | None = None) -> tuple[dict, bool]:
+    if dataset.profile is not None:
+        return dataset.profile, False
+    dataset.profile = profile_dataset(frame if frame is not None else _load_raw_dataframe(dataset))
+    return dataset.profile, True
+
+
 def _ai_hints_enabled() -> bool:
     return os.getenv("QUALITY_USE_LLM", "true").strip().lower() in ("1", "true", "yes", "on")
 
@@ -31,10 +38,13 @@ def get_profile(dataset_id: str, db: Session = Depends(get_db)):
     if dataset is None:
         raise HTTPException(status_code=404, detail="Dataset not found.")
 
-    profile = profile_dataset(_load_raw_dataframe(dataset))
+    profile, changed = _cached_profile(dataset)
 
     if dataset.status == "uploaded":
         dataset.status = "profiled"
+        changed = True
+
+    if changed:
         db.commit()
 
     return {"dataset_id": dataset.id, "name": dataset.name, "profile": profile}
@@ -47,7 +57,7 @@ def get_quality(dataset_id: str, refresh_hints: bool = False, db: Session = Depe
         raise HTTPException(status_code=404, detail="Dataset not found.")
 
     df_polars = _load_raw_dataframe(dataset)
-    profile = profile_dataset(df_polars)
+    profile, _ = _cached_profile(dataset, df_polars)
 
     # Polars hands over to Pandas here: GX and the detectors work on Pandas.
     df = df_polars.to_pandas()

@@ -1,0 +1,60 @@
+.explore-page { display: flex; flex-direction: column; gap: 20px; }
+.explore-controls .ant-card-body { display: flex; flex-direction: column; gap: 14px; }
+.explore-control-row { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; }
+.explore-control-row label { display: flex; flex-direction: column; gap: 6px; min-width: 155px; flex: 1; }
+.explore-control-row label small { color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+.explore-control-row .ant-select { width: 100%; }
+.explore-control-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* Cards: doubled .ant-card raises specificity above Ant Design's own card styles */
+.explore-page .ant-card.ant-card { border-radius: var(--radius); }
+.explore-page .ant-card.ant-card .ant-card-head {
+  min-height: 0;
+  padding: 20px 24px;
+}
+.explore-page .ant-card.ant-card .ant-card-head-wrapper {
+  align-items: center;
+  gap: 12px;
+}
+.explore-page .ant-card.ant-card .ant-card-head-title {
+  padding: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.explore-page .ant-card.ant-card .ant-card-extra { padding: 0; }
+.explore-page .ant-card.ant-card .ant-card-body { min-width: 0; padding: 24px; }
+
+.explore-section-heading { display: flex; flex-direction: column; gap: 6px; white-space: normal; }
+.explore-section-heading strong { color: var(--text); font-size: 16px; font-weight: 700; line-height: 1.3; }
+.explore-section-heading small { color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.5; }
+
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.insight-grid article { border: 1px solid var(--border); border-radius: 10px; padding: 16px; background: #fbfcff; }
+.insight-grid article p { margin: 12px 0 0; line-height: 1.6; color: var(--text); }
+.explore-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; margin: 8px 0 20px; }
+.explore-stat-grid div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.explore-stat-grid strong { font-size: 17px; overflow-wrap: anywhere; }
+.explore-corr { display: flex; flex-direction: column; gap: 7px; border-top: 1px solid var(--border); padding: 15px 0; }
+.explore-corr > strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.explore-corr > strong span { margin-left: auto; color: var(--muted); font-weight: 500; }
+.frequency-list { display: grid; gap: 10px; }
+.frequency-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.frequency-list span { color: var(--muted); text-align: right; }
+.column-groups { display: grid; gap: 16px; margin-top: 16px; }
+.column-groups section { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.column-groups section > b { color: var(--muted); }
+.column-groups .ant-tag { margin: 0 7px 6px 0; }
+.explore-footer { display: flex; justify-content: space-between; }
+.explore-page .js-plotly-plot, .explore-page .plot-container, .explore-page .svg-container { max-width: 100% !important; }
+
+@media (max-width: 768px) {
+  .explore-page .ant-card.ant-card .ant-card-head { padding: 16px 18px; }
+  .explore-page .ant-card.ant-card .ant-card-body { padding: 18px; }
+  .explore-control-row { align-items: stretch; }
+  .explore-control-row label { min-width: 100%; }
+  .explore-control-row > .ant-segmented { max-width: 100%; overflow-x: auto; }
+  .explore-stat-grid { grid-template-columns: 1fr 1fr; }
+  .column-groups section { grid-template-columns: 1fr; gap: 4px; }
+  .frequency-list > div { align-items: flex-start; flex-direction: column; gap: 4px; }
+}

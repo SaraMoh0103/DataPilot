@@ -42,6 +42,5 @@ export const STEPS = [
 
 export const COMING_SOON = {
   2: 'Review DataPilot’s suggested fixes, approve or reject each one, apply them, and compare the data before and after.',
-  3: 'Statistics, distributions, correlations and trends, generated automatically from your cleaned data.',
   4: 'Key business numbers and interactive charts with filters, built for your dataset.',
 }

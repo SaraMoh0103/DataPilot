@@ -25,6 +25,7 @@ class Dataset(Base):
     cleaned_parquet_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     n_rows: Mapped[int] = mapped_column(Integer, default=0)
     n_cols: Mapped[int] = mapped_column(Integer, default=0)
+    profile: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # uploaded -> profiled -> cleaned
     status: Mapped[str] = mapped_column(String(30), default="uploaded")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

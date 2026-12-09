@@ -305,6 +305,21 @@
   min-width: 0;
 }
 
+.chat-evidence-chart {
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.chat-evidence-chart-title {
+  margin: 0 8px 8px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .chat-evidence-meta {
   margin-bottom: 12px;
 }

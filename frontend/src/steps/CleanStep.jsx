@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Card, Col, Collapse, Empty, Modal, Progress, Row, Spin, Tabs, Tag, Typography, message } from 'antd'
-import { ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Collapse, Empty, Modal, Progress, Row, Spin, Tabs, Tag, Tooltip, Typography, message } from 'antd'
+import { DownloadOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import {
   downloadCleaned,
+  downloadReport,
   errorMessage,
   getCleaningHistory,
   getRecommendations,
@@ -24,6 +25,7 @@ export default function CleanStep({ dataset, result, onCleaned, onBack, onNext }
   const [busy, setBusy] = useState({})
   const [applying, setApplying] = useState(false)
   const [downloading, setDownloading] = useState(null)
+  const [reportDownloading, setReportDownloading] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [activeTab, setActiveTab] = useState(result ? 'result' : 'review')
   const requested = useRef(false)
@@ -127,6 +129,18 @@ export default function CleanStep({ dataset, result, onCleaned, onBack, onNext }
       message.error(errorMessage(err))
     } finally {
       setDownloading(null)
+    }
+  }
+
+  const downloadWorkbook = async () => {
+    setReportDownloading(true)
+    try {
+      const stem = dataset.name.replace(/\.[^.]+$/, '')
+      await downloadReport(dataset.id, `${stem}_report.xlsx`)
+    } catch (err) {
+      message.error(errorMessage(err))
+    } finally {
+      setReportDownloading(false)
     }
   }
 
@@ -263,6 +277,14 @@ export default function CleanStep({ dataset, result, onCleaned, onBack, onNext }
 
   return (
     <div>
+      <div className="clean-report-toolbar">
+        <Text type="secondary">Download a workbook with quality, cleaning history and EDA results.</Text>
+        <Tooltip title={hasResult ? '' : 'Apply cleaning first to create the report.'}>
+          <Button icon={<DownloadOutlined />} loading={reportDownloading} disabled={!hasResult} onClick={downloadWorkbook}>
+            Download report
+          </Button>
+        </Tooltip>
+      </div>
       <Tabs
         className="clean-tabs"
         activeKey={activeTab}

@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from ai_assistant.question_parser import clean_question
 from ai_assistant.service import answer_question
+from analytics.insights import relevant_insights
+from analytics.service import cached_eda
 from database import get_db
 from llm import LLMError
 from models import ChatMessage, Dataset, QualityReport, now
@@ -60,7 +62,10 @@ def chat(dataset_id: str, body: ChatRequest, db: Session = Depends(get_db)):
     previous = [{"role": m.role, "content": m.content} for m in reversed(earlier)]
 
     try:
-        payload = answer_question(path, question, roles, previous)
+        payload = answer_question(path, question, roles, previous, dataset_id=dataset_id)
+        # Reuse EDA results, but only show findings relevant to this question and its SQL.
+        eda = cached_eda(path, dataset_id, roles, use_hints=False)
+        payload["eda_insights"] = relevant_insights(eda, question, payload)
     except LLMError as exc:
         raise HTTPException(status_code=503, detail="The AI service is unavailable right now. Please try again in a moment.") from exc
 

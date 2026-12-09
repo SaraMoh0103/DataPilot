@@ -4,7 +4,9 @@
 }
 
 .clean-layout {
-  align-items: flex-start;
+  /* Stretch the decisions column to the suggestions column so the sticky card
+     has room to move, while remaining bounded by this review row. */
+  align-items: stretch;
 }
 
 .rec-list {
@@ -277,3 +279,4 @@
     gap: 2px;
   }
 }
+.clean-report-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; flex-wrap: wrap; }

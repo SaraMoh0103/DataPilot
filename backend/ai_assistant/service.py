@@ -11,6 +11,7 @@ from ai_assistant.response_generator import (
 from ai_assistant.root_cause import RootCauseError, analysis_table, root_cause
 from ai_assistant.schema_context import build_schema, schema_to_prompt
 from ai_assistant.sql_guard import GuardError, validate_sql
+from analytics.service import cached_eda
 
 logger = logging.getLogger("datapilot.assistant")
 
@@ -37,11 +38,20 @@ def _root_cause_response(frame: pl.DataFrame, plan: dict, roles, question: str, 
     )
 
 
-def answer_question(parquet_path, question: str, roles: dict | None = None, previous_questions=()) -> dict:
+def answer_question(parquet_path, question: str, roles: dict | None = None, previous_questions=(),
+                   dataset_id: str | None = None) -> dict:
     private = privacy_mode()
     frame = pl.read_parquet(parquet_path)
     schema = build_schema(frame, roles, include_values=not private)
     schema_text = schema_to_prompt(schema)
+    if dataset_id and not private:
+        # Reuse calculated findings without triggering dashboard hint or summary model calls.
+        eda = cached_eda(parquet_path, dataset_id, roles, use_hints=False)
+        facts = [item["text"] for item in eda.get("insights", [])]
+        if facts:
+            schema_text += ("\n\nCalculated EDA findings for this selected dataset (grounded in its cleaned rows). "
+                            "Use them to understand the question, but calculate requested values from the data; "
+                            "correlation is not causation:\n- " + "\n- ".join(facts[:8]))
     names = [c["name"] for c in schema["columns"]]
 
     try:

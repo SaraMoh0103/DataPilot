@@ -13,6 +13,7 @@ from ai_assistant.routes import router as chat_router
 from ingestion.upload import router as upload_router
 from profiling.routes import router as profile_router
 from reports.routes import router as export_router
+from analytics.routes import router as analytics_router
 
 # Show DataPilot's own log lines (which LLM answered, fallback warnings) in the terminal.
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -38,6 +39,7 @@ app.include_router(clean_router)
 app.include_router(export_router)
 app.include_router(dashboard_router)
 app.include_router(chat_router)
+app.include_router(analytics_router)
 
 @app.get("/health")
 def health():

@@ -110,6 +110,28 @@ export async function downloadCleaned(datasetId, format, fallbackName) {
 
   downloadBlob(response.data, filename)
 }
+
+export async function downloadReport(datasetId, fallbackName) {
+  let response
+  try {
+    response = await api.get(`/datasets/${datasetId}/report.xlsx`, { responseType: 'blob' })
+  } catch (error) {
+    const body = error?.response?.data
+    if (body instanceof Blob) {
+      try {
+        const parsed = JSON.parse(await body.text())
+        if (parsed?.detail) error.response.data = parsed
+      } catch {
+        // Keep the original server error if the response body is not JSON.
+      }
+    }
+    throw error
+  }
+  const disposition = response.headers?.['content-disposition'] ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  const filename = match ? decodeURIComponent(match[1]) : fallbackName
+  downloadBlob(response.data, filename)
+}
 // ---------- Dashboard ----------
 // config holds only what the user explicitly chose; anything missing is left to the backend.
 export async function getDashboard(datasetId, config = {}, signal) {
@@ -128,6 +150,18 @@ export async function getDashboard(datasetId, config = {}, signal) {
 
   const { data } = await api.get(`/datasets/${datasetId}/dashboard`, { params, signal })
   return data
+}
+
+export async function getEda(datasetId, signal) {
+  const { data } = await api.get(`/datasets/${datasetId}/eda`, { params: { summary: false }, signal })
+  return data
+}
+
+export async function getEdaTrend(datasetId, { date, metric, aggregation }, signal) {
+  const params = { date, aggregation }
+  if (metric) params.metric = metric
+  const { data } = await api.get(`/datasets/${datasetId}/eda/trends`, { params, signal })
+  return data.trends
 }
 
 // ---------- DataPilot Chatbot ----------

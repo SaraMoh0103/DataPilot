@@ -27,11 +27,19 @@ def get_db():
 
 
 def migrate_chat_conversations(bind=engine):
-    """Add conversation scoping to existing installations without losing chat history."""
+    """Migrate chat and dataset columns while preserving existing data."""
     inspector = inspect(bind)
-    if "chat_messages" not in inspector.get_table_names():
-        return
-    columns = {column["name"] for column in inspector.get_columns("chat_messages")}
-    if "conversation_id" not in columns:
+    tables = set(inspector.get_table_names())
+    migrations = []
+    if "chat_messages" in tables:
+        columns = {column["name"] for column in inspector.get_columns("chat_messages")}
+        if "conversation_id" not in columns:
+            migrations.append("ALTER TABLE chat_messages ADD COLUMN conversation_id VARCHAR(32)")
+    if "datasets" in tables:
+        columns = {column["name"] for column in inspector.get_columns("datasets")}
+        if "profile" not in columns:
+            migrations.append("ALTER TABLE datasets ADD COLUMN profile JSON")
+    if migrations:
         with bind.begin() as connection:
-            connection.execute(text("ALTER TABLE chat_messages ADD COLUMN conversation_id VARCHAR(32)"))
+            for migration in migrations:
+                connection.execute(text(migration))
